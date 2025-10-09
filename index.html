@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viagens & Destinos - Sua Agência de Viagens</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getFirestore, collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+        // Configuração do Firebase - SUBSTITUA PELAS SUAS CREDENCIAIS
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY_AQUI",
+            authDomain: "seu-projeto.firebaseapp.com",
+            projectId: "seu-projeto",
+            storageBucket: "seu-projeto.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "sua-app-id-aqui"
+        };
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Disponibilizar globalmente
+        window.firebaseDB = db;
+        window.firebaseAuth = auth;
+        window.firebaseUtils = {
+            collection,
+            addDoc,
+            serverTimestamp,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword
+        };
+    </script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        .hero-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="font-sans">
+    <!-- Header -->
+    <header class="bg-white shadow-lg fixed w-full top-0 z-50">
+        <nav class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="text-2xl font-bold text-purple-600">
+                    ✈️ Viagens & Destinos
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#home" class="text-gray-700 hover:text-purple-600 transition">Início</a>
+                    <a href="#destinos" class="text-gray-700 hover:text-purple-600 transition">Destinos</a>
+                    <a href="#servicos" class="text-gray-700 hover:text-purple-600 transition">Serviços</a>
+                    <a href="#contato" class="text-gray-700 hover:text-purple-600 transition">Contato</a>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="openModal('loginModal')" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                        Entrar
+                    </button>
+                    <button onclick="openModal('registerModal')" class="border border-purple-600 text-purple-600 px-4 py-2 rounded-lg hover:bg-purple-50 transition">
+                        Criar Conta
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-bg text-white pt-20 pb-16">
+        <div class="container mx-auto px-6 text-center">
+            <div class="max-w-4xl mx-auto fade-in">
+                <h1 class="text-5xl md:text-6xl font-bold mb-6">
+                    Descubra o Mundo Conosco
+                </h1>
+                <p class="text-xl mb-8 opacity-90">
+                    Planejamos a viagem dos seus sonhos com os melhores destinos e preços exclusivos
+                </p>
+                <button onclick="openModal('bookingModal')" class="bg-white text-purple-600 px-8 py-4 rounded-lg text-lg font-semibold hover:bg-gray-100 transition transform hover:scale-105">
+                    Agendar Viagem Agora
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Destinos Populares -->
+    <section id="destinos" class="py-16 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <h2 class="text-4xl font-bold text-center mb-12 text-gray-800">Destinos Populares</h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white rounded-xl overflow-hidden shadow-lg card-hover">
+                    <div class="h-48 bg-gradient-to-r from-blue-400 to-blue-600 flex items-center justify-center">
+                        <span class="text-6xl">🏖️</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Caribe</h3>
+                        <p class="text-gray-600 mb-4">Praias paradisíacas e águas cristalinas</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-purple-600">R$ 2.499</span>
+                            <button onclick="selectDestination('Caribe', 2499)" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                                Escolher
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl overflow-hidden shadow-lg card-hover">
+                    <div class="h-48 bg-gradient-to-r from-green-400 to-green-600 flex items-center justify-center">
+                        <span class="text-6xl">🗼</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Paris</h3>
+                        <p class="text-gray-600 mb-4">A cidade luz e do romance</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-purple-600">R$ 3.299</span>
+                            <button onclick="selectDestination('Paris', 3299)" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                                Escolher
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl overflow-hidden shadow-lg card-hover">
+                    <div class="h-48 bg-gradient-to-r from-orange-400 to-red-500 flex items-center justify-center">
+                        <span class="text-6xl">🏔️</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Alpes Suíços</h3>
+                        <p class="text-gray-600 mb-4">Montanhas majestosas e paisagens únicas</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-purple-600">R$ 4.199</span>
+                            <button onclick="selectDestination('Alpes Suíços', 4199)" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                                Escolher
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Serviços -->
+    <section id="servicos" class="py-16">
+        <div class="container mx-auto px-6">
+            <h2 class="text-4xl font-bold text-center mb-12 text-gray-800">Nossos Serviços</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="text-center p-6">
+                    <div class="text-5xl mb-4">✈️</div>
+                    <h3 class="text-xl font-bold mb-2">Passagens Aéreas</h3>
+                    <p class="text-gray-600">Melhores preços e horários</p>
+                </div>
+                <div class="text-center p-6">
+                    <div class="text-5xl mb-4">🏨</div>
+                    <h3 class="text-xl font-bold mb-2">Hospedagem</h3>
+                    <p class="text-gray-600">Hotéis selecionados</p>
+                </div>
+                <div class="text-center p-6">
+                    <div class="text-5xl mb-4">🚗</div>
+                    <h3 class="text-xl font-bold mb-2">Aluguel de Carros</h3>
+                    <p class="text-gray-600">Liberdade para explorar</p>
+                </div>
+                <div class="text-center p-6">
+                    <div class="text-5xl mb-4">🎯</div>
+                    <h3 class="text-xl font-bold mb-2">Roteiros Personalizados</h3>
+                    <p class="text-gray-600">Viagens sob medida</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contato -->
+    <section id="contato" class="py-16 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <h2 class="text-4xl font-bold text-center mb-12 text-gray-800">Entre em Contato</h2>
+            <div class="max-w-2xl mx-auto">
+                <form onsubmit="handleContact(event)" class="bg-white p-8 rounded-xl shadow-lg">
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <input type="text" placeholder="Seu nome" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                        <input type="email" placeholder="Seu email" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                    </div>
+                    <textarea placeholder="Sua mensagem" rows="4" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 mb-6"></textarea>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition">
+                        Enviar Mensagem
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-6 text-center">
+            <div class="text-2xl font-bold mb-4">✈️ Viagens & Destinos</div>
+            <p class="text-gray-400 mb-4">Realizando sonhos desde 2010</p>
+            <div class="flex justify-center space-x-6">
+                <span class="text-2xl cursor-pointer hover:text-purple-400 transition">📧suporteviagens@gmail.com</span>
+                <span class="text-2xl cursor-pointer hover:text-purple-400 transition">📱(11)925753649</span>
+                <span class="text-2xl cursor-pointer hover:text-purple-400 transition">🌐@viagensedestinos</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal de Login -->
+    <div id="loginModal" class="modal">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Entrar</h2>
+                <button onclick="closeModal('loginModal')" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <input type="email" name="email" placeholder="Email" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                </div>
+                <div class="mb-6">
+                    <input type="password" name="senha" placeholder="Senha" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                </div>
+                <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition mb-4">
+                    Entrar
+                </button>
+                <p class="text-center text-gray-600">
+                    Não tem conta? 
+                    <button type="button" onclick="switchModal('loginModal', 'registerModal')" class="text-purple-600 hover:underline">
+                        Criar conta
+                    </button>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Registro -->
+    <div id="registerModal" class="modal">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Criar Conta</h2>
+                <button onclick="closeModal('registerModal')" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form onsubmit="handleRegister(event)">
+                <div class="mb-4">
+                    <input type="text" name="nome" placeholder="Nome completo" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                </div>
+                <div class="mb-4">
+                    <input type="email" name="email" placeholder="Email" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                </div>
+                <div class="mb-4">
+                    <input type="tel" name="telefone" placeholder="Telefone" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                </div>
+                <div class="mb-6">
+                    <input type="password" name="senha" placeholder="Senha" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                </div>
+                <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition mb-4">
+                    Criar Conta
+                </button>
+                <p class="text-center text-gray-600">
+                    Já tem conta? 
+                    <button type="button" onclick="switchModal('registerModal', 'loginModal')" class="text-purple-600 hover:underline">
+                        Entrar
+                    </button>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Agendamento -->
+    <div id="bookingModal" class="modal">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Agendar Viagem</h2>
+                <button onclick="closeModal('bookingModal')" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form onsubmit="handleBooking(event)">
+                <div class="grid md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2">Destino</label>
+                        <select id="destinoSelect" name="destino" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                            <option value="">Selecione um destino</option>
+                            <option value="Caribe">Caribe - R$ 2.499</option>
+                            <option value="Paris">Paris - R$ 3.299</option>
+                            <option value="Alpes Suíços">Alpes Suíços - R$ 4.199</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Número de Pessoas</label>
+                        <select name="pessoas" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                            <option value="">Selecione</option>
+                            <option value="1">1 pessoa</option>
+                            <option value="2">2 pessoas</option>
+                            <option value="3">3 pessoas</option>
+                            <option value="4">4 pessoas</option>
+                            <option value="5+">5+ pessoas</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2">Data de Ida</label>
+                        <input type="date" name="dataIda" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Data de Volta</label>
+                        <input type="date" name="dataVolta" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Seus Dados</label>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <input type="text" name="nome" placeholder="Nome completo" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                        <input type="email" name="email" placeholder="Email" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-gray-700 mb-2">Observações</label>
+                    <textarea name="observacoes" placeholder="Alguma preferência especial?" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600"></textarea>
+                </div>
+
+                <div class="bg-purple-50 p-4 rounded-lg mb-6">
+                    <div class="flex justify-between items-center">
+                        <span class="text-lg font-semibold">Total Estimado:</span>
+                        <span id="totalPrice" class="text-2xl font-bold text-purple-600">R$ 0</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition">
+                    Confirmar Agendamento
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis globais
+        let selectedDestination = null;
+        let selectedPrice = 0;
+
+        // Funções de modal
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function switchModal(currentModal, targetModal) {
+            closeModal(currentModal);
+            openModal(targetModal);
+        }
+
+        // Função para selecionar destino
+        function selectDestination(destination, price) {
+            selectedDestination = destination;
+            selectedPrice = price;
+            document.getElementById('destinoSelect').value = destination;
+            updateTotalPrice();
+            openModal('bookingModal');
+        }
+
+        // Atualizar preço total
+        function updateTotalPrice() {
+            const select = document.getElementById('destinoSelect');
+            const prices = {
+                'Caribe': 2499,
+                'Paris': 3299,
+                'Alpes Suíços': 4199
+            };
+            
+            const destination = select.value;
+            const price = prices[destination] || 0;
+            document.getElementById('totalPrice').textContent = `R$ ${price.toLocaleString('pt-BR')}`;
+        }
+
+        // Event listener para mudança de destino
+        document.getElementById('destinoSelect').addEventListener('change', updateTotalPrice);
+
+        // Handlers de formulário
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const email = formData.get('email') || event.target.querySelector('input[type="email"]').value;
+            const senha = formData.get('senha') || event.target.querySelector('input[type="password"]').value;
+
+            try {
+                // Mostrar loading
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Entrando...';
+                submitBtn.disabled = true;
+
+                // Fazer login no Firebase Auth
+                const userCredential = await window.firebaseUtils.signInWithEmailAndPassword(
+                    window.firebaseAuth, 
+                    email, 
+                    senha
+                );
+
+                alert('Login realizado com sucesso! Bem-vindo de volta!');
+                closeModal('loginModal');
+                event.target.reset();
+
+            } catch (error) {
+                console.error('Erro ao fazer login:', error);
+                let errorMessage = 'Erro ao fazer login. Verifique suas credenciais.';
+                
+                if (error.code === 'auth/user-not-found') {
+                    errorMessage = 'Usuário não encontrado.';
+                } else if (error.code === 'auth/wrong-password') {
+                    errorMessage = 'Senha incorreta.';
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = 'Email inválido.';
+                }
+                
+                alert(errorMessage);
+            } finally {
+                // Restaurar botão
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        async function handleRegister(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const userData = {
+                nome: formData.get('nome') || event.target.querySelector('input[placeholder="Nome completo"]').value,
+                email: formData.get('email') || event.target.querySelector('input[placeholder="Email"]').value,
+                telefone: formData.get('telefone') || event.target.querySelector('input[placeholder="Telefone"]').value,
+                senha: formData.get('senha') || event.target.querySelector('input[placeholder="Senha"]').value
+            };
+
+            try {
+                // Mostrar loading
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Criando conta...';
+                submitBtn.disabled = true;
+
+                // Criar usuário no Firebase Auth
+                const userCredential = await window.firebaseUtils.createUserWithEmailAndPassword(
+                    window.firebaseAuth, 
+                    userData.email, 
+                    userData.senha
+                );
+
+                // Salvar dados adicionais no Firestore
+                await window.firebaseUtils.addDoc(
+                    window.firebaseUtils.collection(window.firebaseDB, 'usuarios'), 
+                    {
+                        uid: userCredential.user.uid,
+                        nome: userData.nome,
+                        email: userData.email,
+                        telefone: userData.telefone,
+                        dataCriacao: window.firebaseUtils.serverTimestamp()
+                    }
+                );
+
+                alert('Conta criada com sucesso! Bem-vindo à Viagens & Destinos!');
+                closeModal('registerModal');
+                event.target.reset();
+
+            } catch (error) {
+                console.error('Erro ao criar conta:', error);
+                let errorMessage = 'Erro ao criar conta. Tente novamente.';
+                
+                if (error.code === 'auth/email-already-in-use') {
+                    errorMessage = 'Este email já está em uso.';
+                } else if (error.code === 'auth/weak-password') {
+                    errorMessage = 'A senha deve ter pelo menos 6 caracteres.';
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = 'Email inválido.';
+                }
+                
+                alert(errorMessage);
+            } finally {
+                // Restaurar botão
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        async function handleBooking(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const bookingData = {
+                destino: formData.get('destino') || document.getElementById('destinoSelect').value,
+                numeroPessoas: formData.get('pessoas') || event.target.querySelector('select').value,
+                dataIda: formData.get('dataIda') || event.target.querySelector('input[type="date"]').value,
+                dataVolta: formData.get('dataVolta') || event.target.querySelectorAll('input[type="date"]')[1].value,
+                nomeCliente: formData.get('nome') || event.target.querySelector('input[placeholder="Nome completo"]').value,
+                emailCliente: formData.get('email') || event.target.querySelector('input[placeholder="Email"]').value,
+                observacoes: formData.get('observacoes') || event.target.querySelector('textarea').value,
+                precoEstimado: document.getElementById('totalPrice').textContent
+            };
+
+            try {
+                // Mostrar loading
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Processando agendamento...';
+                submitBtn.disabled = true;
+
+                // Salvar agendamento no Firestore
+                await window.firebaseUtils.addDoc(
+                    window.firebaseUtils.collection(window.firebaseDB, 'agendamentos'), 
+                    {
+                        ...bookingData,
+                        status: 'pendente',
+                        dataAgendamento: window.firebaseUtils.serverTimestamp(),
+                        userId: window.firebaseAuth.currentUser?.uid || null
+                    }
+                );
+
+                alert('Agendamento realizado com sucesso! Entraremos em contato em breve para confirmar os detalhes da sua viagem.');
+                closeModal('bookingModal');
+                event.target.reset();
+                document.getElementById('totalPrice').textContent = 'R$ 0';
+
+            } catch (error) {
+                console.error('Erro ao salvar agendamento:', error);
+                alert('Erro ao processar agendamento. Tente novamente ou entre em contato conosco.');
+            } finally {
+                // Restaurar botão
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        function handleContact(event) {
+            event.preventDefault();
+            alert('Mensagem enviada com sucesso! Responderemos em breve.');
+            event.target.reset();
+        }
+
+        // Fechar modal clicando fora
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+        });
+
+        // Smooth scroll para navegação
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98be15fd6007a5c6',t:'MTc2MDAxNTA4OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
